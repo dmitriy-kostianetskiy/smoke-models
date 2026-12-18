@@ -1,10 +1,11 @@
-"""An air-quality sensor on a pole, for the Studio 3D layer (custom model, Z-up).
+"""An air-quality monitoring station, for the Studio 3D layer (custom model, Z-up).
 
-One model per PM2.5 level. The lamp on top blinks in the level's colour, from green to bright red, and
-blinks faster the worse the air is. Clean air (level 0) has gulls circling the sensor; levels 1-6 wrap
-it in smoke that rises thicker, higher and darker with PM2.5.
+The sensor is a small monitoring station: a white cabinet with PM inlets on the roof and a weather mast.
+One model per US AQI category of PM2.5. The lamp on top of the mast blinks in the category's EPA colour, and
+blinks faster the worse the air is. Good air (aqi-0) has gulls circling the station; the other categories
+wrap it in smoke that rises thicker, higher and darker.
 
-    python3 make_sensor.py <outdir> [sensor-0 ... sensor-6]
+    python3 make_sensor.py <outdir> [aqi-0 ... aqi-5]
 """
 import json, math, random, struct, sys
 
@@ -15,16 +16,17 @@ SPEED = 5  # Studio plays model animations at 5x
 # the sensor stands right on its data point
 OFFSET_Y = 0.0
 
-POLE_TOP = 9.0
-HW, HD, HH = 1.6, 1.3, 3.2            # housing half-width, half-depth, height
-HOUSING_Z = POLE_TOP
-LAMP_Z = HOUSING_Z + HH + 1.3          # lamp centre
-LAMP_R = 1.1
+# monitoring station: a white cabinet with PM inlets on the roof and a weather mast with the lamp on top
+CW, CD, CH = 2.4, 1.7, 3.4             # cabinet half-width, half-depth, height
+MAST_X, MAST_Y = 1.6, 1.0              # mast stands on the roof's back-right corner
+MAST_TOP = 11.0
+LAMP_Z = MAST_TOP + 1.0                # lamp centre
+LAMP_R = 1.0
 
 WHITE = [0.94, 0.95, 0.96]
 GREY = [0.55, 0.58, 0.62]
+METAL = [0.75, 0.77, 0.80]
 DARK = [0.14, 0.15, 0.18]
-PANEL = [0.10, 0.18, 0.38]
 
 
 class Model(Gltf):
@@ -92,47 +94,96 @@ class Model(Gltf):
         return out
 
 
+def tube(m, r, z0, z1, mat, x=0.0, y=0.0, n=14, caps=True):
+    """Upright cylinder at (x, y) with flat caps."""
+    v, nrm, t = cylinder(n, r, r, z0, z1)
+    v = [(px + x, py + y, pz) for px, py, pz in v]
+    prims = [m.primitive(v, nrm, t, mat)]
+    if caps:
+        ring = [(x + r * math.cos(2 * math.pi * k / n), y + r * math.sin(2 * math.pi * k / n)) for k in range(n)]
+        tris = []
+        for k in range(n):
+            a, b = ring[k], ring[(k + 1) % n]
+            tris.append(((x, y, z1), (a[0], a[1], z1), (b[0], b[1], z1)))
+            tris.append(((x, y, z0), (b[0], b[1], z0), (a[0], a[1], z0)))
+        prims.append(m.flat(tris, mat))
+    return prims
+
+
 def sensor(m, lamp_rgb, blink_real):
-    """Pole, housing with vents, solar panel and the blinking lamp. Returns the node ids."""
-    white, grey, dark = m.material('housing', WHITE), m.material('metal', GREY), m.material('vents', DARK)
-    panel = m.material('panel', PANEL)
+    """Air-quality monitoring station: white cabinet with an air conditioner, two PM sampling inlets on
+    the roof, and a weather mast with a spinning anemometer, a wind vane and the blinking lamp on top.
+    Returns the node ids."""
+    white, grey, metal, dark = (m.material('cabinet', WHITE), m.material('grey', GREY),
+                                m.material('metal', METAL), m.material('dark', DARK))
     lens_off = m.material('lamp-off', [c * 0.35 for c in lamp_rgb])
     # Studio's renderer ignores emissiveFactor without a texture, so the lit lamp's base colour goes past 1
     # to stay bright in shade.
     lens_on = m.material('lamp-on', [min(c * 1.25, 1.6) for c in lamp_rgb], emissive=lamp_rgb)
 
     parts = []
-    # base plate and pole
-    parts.append(m.flat(box(-1.2, -1.2, 0, 1.2, 1.2, 0.4), grey))
-    parts.append(m.primitive(*cylinder(12, 0.28, 0.24, 0.4, POLE_TOP), grey))
-    # housing, its cap and the vents on the front and sides
-    z0, z1 = HOUSING_Z, HOUSING_Z + HH
-    parts.append(m.flat(box(-HW, -HD, z0, HW, HD, z1, bottom=True), white))
-    parts.append(m.flat(box(-HW - 0.25, -HD - 0.25, z1, HW + 0.25, HD + 0.25, z1 + 0.3, bottom=True), white))
-    vents = []
-    for k in range(4):
-        z = z0 + 0.5 + k * 0.55
-        y = -HD - 0.03
-        vents += [((-HW + 0.35, y, z), (HW - 0.35, y, z), (HW - 0.35, y, z + 0.22)),
-                  ((-HW + 0.35, y, z), (HW - 0.35, y, z + 0.22), (-HW + 0.35, y, z + 0.22))]
-        for x, s in ((HW + 0.03, 1), (-HW - 0.03, -1)):
-            a, b = (x, -s * (HD - 0.3), z), (x, s * (HD - 0.3), z)
-            c, d = (x, s * (HD - 0.3), z + 0.22), (x, -s * (HD - 0.3), z + 0.22)
-            vents += [(a, b, c), (a, c, d)]
-    parts.append(m.flat(vents, dark))
-    # solar panel on an arm at the back, tilted to the south
-    parts.append(m.flat(box(-0.12, HD, z0 + 1.2, 0.12, HD + 1.0, z0 + 1.45), grey))
-    pz, py0, py1 = z0 + 1.45, HD + 0.2, HD + 2.4
-    tilt = 0.9
-    a, b = (-1.5, py0, pz + tilt), (1.5, py0, pz + tilt)
-    c, d = (1.5, py1, pz), (-1.5, py1, pz)
-    parts.append(m.flat([(a, d, c), (a, c, b), (a, b, c), (a, c, d)], panel))  # both sides
-    # lamp socket
-    parts.append(m.primitive(*cylinder(12, 0.5, 0.45, z1 + 0.3, LAMP_Z - 0.4), dark))
+    # concrete pad and the cabinet with a slightly wider roof
+    parts.append(m.flat(box(-CW - 0.5, -CD - 0.5, 0, CW + 0.5, CD + 0.5, 0.25), grey))
+    parts.append(m.flat(box(-CW, -CD, 0.25, CW, CD, CH), white))
+    parts.append(m.flat(box(-CW - 0.15, -CD - 0.15, CH, CW + 0.15, CD + 0.15, CH + 0.2, bottom=True), white))
+    # door on the front (-y): dark seams and a handle
+    y = -CD - 0.02
+    seams = []
+    for (x0, z0, x1, z1) in ((-1.6, 0.5, -1.5, 3.0), (0.1, 0.5, 0.2, 3.0), (-1.6, 2.95, 0.2, 3.05),
+                             (-1.6, 0.45, 0.2, 0.55), (-0.25, 1.6, -0.1, 2.1)):
+        seams += [((x0, y, z0), (x1, y, z0), (x1, y, z1)), ((x0, y, z0), (x1, y, z1), (x0, y, z1))]
+    parts.append(m.flat(seams, dark))
+    # air conditioner on the right side, with a dark fan grille
+    parts.append(m.flat(box(CW, -0.9, 1.0, CW + 0.7, 0.9, 2.6), metal))
+    xg = CW + 0.72
+    grille = []
+    for k in range(16):
+        a0, a1 = 2 * math.pi * k / 16, 2 * math.pi * (k + 1) / 16
+        grille.append(((xg, 0, 1.8), (xg, 0.6 * math.cos(a0), 1.8 + 0.6 * math.sin(a0)),
+                       (xg, 0.6 * math.cos(a1), 1.8 + 0.6 * math.sin(a1))))
+    parts.append(m.flat(grille, dark))
+    # two PM sampling inlets: a pipe with a round head and a rain cap
+    for x in (-1.3, -0.1):
+        z = CH + 0.2
+        parts += tube(m, 0.14, z, z + 2.2, metal, x=x, y=-0.3, caps=False)
+        parts += tube(m, 0.5, z + 2.2, z + 2.75, metal, x=x, y=-0.3)
+        parts += tube(m, 0.32, z + 2.75, z + 2.95, dark, x=x, y=-0.3)
+        parts += tube(m, 0.68, z + 2.95, z + 3.15, metal, x=x, y=-0.3)
+    # weather mast with a cross arm, the wind vane on one end, the anemometer on the other
+    parts += tube(m, 0.16, CH + 0.2, MAST_TOP, metal, x=MAST_X, y=MAST_Y)
+    arm_z = MAST_TOP - 1.6
+    parts.append(m.flat(box(MAST_X - 1.8, MAST_Y - 0.07, arm_z - 0.07, MAST_X + 1.8, MAST_Y + 0.07, arm_z + 0.07), metal))
+    parts += tube(m, 0.06, arm_z, arm_z + 0.8, metal, x=MAST_X - 1.7, y=MAST_Y, caps=False)
+    parts += tube(m, 0.06, arm_z, arm_z + 0.7, metal, x=MAST_X + 1.7, y=MAST_Y, caps=False)
+    vz = arm_z + 0.8
+    vx = MAST_X - 1.7
+    vane = [((vx - 0.9, MAST_Y, vz - 0.05), (vx + 0.0, MAST_Y, vz - 0.05), (vx - 0.9, MAST_Y, vz + 0.45))]
+    vane += [(a, c, b) for a, b, c in vane]
+    vane += [((vx, MAST_Y - 0.05, vz), (vx + 0.8, MAST_Y, vz), (vx, MAST_Y + 0.05, vz)),
+             ((vx, MAST_Y + 0.05, vz), (vx + 0.8, MAST_Y, vz), (vx, MAST_Y - 0.05, vz))]
+    parts.append(m.flat(vane, dark))
+    # lamp socket on the mast top
+    parts += tube(m, 0.45, MAST_TOP, LAMP_Z - 0.5, dark)
     body = m.node(mesh=m.mesh(*parts))
 
-    lamp_off = m.node(mesh=m.mesh(m.sphere(LAMP_R, lens_off)), translation=[0, 0, LAMP_Z])
-    lamp_on = m.node(mesh=m.mesh(m.sphere(LAMP_R, lens_on)), translation=[0, 0, LAMP_Z])
+    # anemometer: three cups on arms, spinning
+    arms = []
+    for k in range(3):
+        a = 2 * math.pi * k / 3
+        ca, sa = math.cos(a), math.sin(a)
+        p = lambda r, w, z: (r * ca - w * sa, r * sa + w * ca, z)
+        arms += [(p(0, -0.04, 0), p(0.75, -0.04, 0), p(0.75, 0.04, 0)), (p(0, -0.04, 0), p(0.75, 0.04, 0), p(0, 0.04, 0))]
+    cup_prims = [m.flat(arms, metal)]
+    for k in range(3):
+        a = 2 * math.pi * k / 3
+        cup_prims.append(m.sphere(0.22, dark, sub=1, center=(0.75 * math.cos(a), 0.75 * math.sin(a), 0)))
+    anemo = m.node(mesh=m.mesh(*cup_prims), translation=[MAST_X + 1.7, MAST_Y, arm_z + 0.7])
+    spin_T = 1.2 * SPEED
+    times = [spin_T * k / 6 for k in range(7)]
+    m.channel(anemo, 'rotation', times, [qaxis((0, 0, 1), 2 * math.pi * k / 6) for k in range(7)], 'VEC4')
+
+    lamp_off = m.node(mesh=m.mesh(m.sphere(LAMP_R, lens_off)), translation=[MAST_X, MAST_Y, LAMP_Z])
+    lamp_on = m.node(mesh=m.mesh(m.sphere(LAMP_R, lens_on)), translation=[MAST_X, MAST_Y, LAMP_Z])
     # blink: flashes on bigger than the dark lens, shrinks a little while lit, then goes off for the
     # second half of the period; the edges are short ramps
     T = blink_real * SPEED
@@ -140,7 +191,7 @@ def sensor(m, lamp_rgb, blink_real):
     times = [0, e, T * 0.5 - e, T * 0.5, T - e, T]
     big, lit, off = (1.55,) * 3, (1.3,) * 3, (0.01,) * 3
     m.channel(lamp_on, 'scale', times, [off, big, lit, off, off, off], 'VEC3')
-    return [body, lamp_off, lamp_on]
+    return [body, anemo, lamp_off, lamp_on]
 
 
 def smoke(m, puffs, rgb, height, r0, r1, spread, period_real, seed):
@@ -248,16 +299,16 @@ def build(name, lamp, blink, smoke_spec=None):
     return m.glb(name, [m.node(name='sensor', children=nodes, translation=[0, OFFSET_Y, 0])])
 
 
-# Levels follow the map's PM2.5 bins (µg/m³): < 25, 25-35, 35-50, 50-75, 75-100, 100-150, >= 150.
-# Lamp colours are the map's PM2.5 colour scale, green to dark red; the blink period (seconds) shortens as the air gets worse.
+# Levels follow the US AQI categories for PM2.5 (µg/m³, truncated to 0.1): Good 0-9.0, Moderate 9.1-35.4,
+# Unhealthy for sensitive groups 35.5-55.4, Unhealthy 55.5-125.4, Very unhealthy 125.5-225.4, Hazardous >= 225.5.
+# The lamp blinks in the EPA colour of the category, faster the worse the air is (period in seconds).
 SPECS = {
-    'sensor-0': dict(lamp='#1a9850', blink=2.0),
-    'sensor-1': dict(lamp='#a6d96a', blink=1.5, smoke_spec=dict(puffs=6, rgb=[0.90, 0.90, 0.90], height=6, r0=0.6, r1=1.5, spread=1.0, period_real=5.0, seed=21)),
-    'sensor-2': dict(lamp='#fee08b', blink=1.1, smoke_spec=dict(puffs=8, rgb=[0.78, 0.78, 0.79], height=8, r0=0.7, r1=1.9, spread=1.4, period_real=4.6, seed=22)),
-    'sensor-3': dict(lamp='#fdae61', blink=0.8, smoke_spec=dict(puffs=10, rgb=[0.66, 0.66, 0.66], height=10, r0=0.8, r1=2.3, spread=1.8, period_real=4.2, seed=23)),
-    'sensor-4': dict(lamp='#f46d43', blink=0.55, smoke_spec=dict(puffs=13, rgb=[0.54, 0.53, 0.53], height=12, r0=0.9, r1=2.7, spread=2.2, period_real=3.9, seed=24)),
-    'sensor-5': dict(lamp='#d73027', blink=0.35, smoke_spec=dict(puffs=16, rgb=[0.42, 0.41, 0.41], height=14, r0=1.0, r1=3.1, spread=2.6, period_real=3.6, seed=25)),
-    'sensor-6': dict(lamp='#7f0000', blink=0.22, smoke_spec=dict(puffs=20, rgb=[0.30, 0.29, 0.29], height=16, r0=1.1, r1=3.5, spread=3.0, period_real=3.3, seed=26)),
+    'aqi-0': dict(lamp='#00e400', blink=2.0),
+    'aqi-1': dict(lamp='#ffff00', blink=1.4, smoke_spec=dict(puffs=6, rgb=[0.90, 0.90, 0.90], height=6, r0=0.6, r1=1.5, spread=1.0, period_real=5.0, seed=21)),
+    'aqi-2': dict(lamp='#ff7e00', blink=0.9, smoke_spec=dict(puffs=9, rgb=[0.74, 0.74, 0.75], height=9, r0=0.75, r1=2.1, spread=1.6, period_real=4.4, seed=22)),
+    'aqi-3': dict(lamp='#ff0000', blink=0.55, smoke_spec=dict(puffs=13, rgb=[0.56, 0.55, 0.55], height=12, r0=0.9, r1=2.7, spread=2.2, period_real=3.9, seed=24)),
+    'aqi-4': dict(lamp='#8f3f97', blink=0.33, smoke_spec=dict(puffs=16, rgb=[0.42, 0.41, 0.41], height=14, r0=1.0, r1=3.1, spread=2.6, period_real=3.6, seed=25)),
+    'aqi-5': dict(lamp='#7e0023', blink=0.2, smoke_spec=dict(puffs=20, rgb=[0.30, 0.29, 0.29], height=16, r0=1.1, r1=3.5, spread=3.0, period_real=3.3, seed=26)),
 }
 
 if __name__ == '__main__':

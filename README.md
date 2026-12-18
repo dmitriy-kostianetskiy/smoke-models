@@ -1,21 +1,25 @@
 # smoke-models
 
 Animated models (GLB) for the Foursquare Studio **3D** layer, used on the Belgrade PM2.5 map:
-an air-quality sensor with a blinking lamp for every PM2.5 level (the map uses these), plus the older
+an air-quality monitoring station with a blinking lamp for every US AQI category (the map uses these), plus the older
 house with a smoking chimney and the tree with gulls.
 
-## Sensor: a blinking lamp, smoke or gulls, seven levels
+## Monitoring station: a blinking lamp, smoke or gulls, US AQI categories
 
-`sensor-0.glb` … `sensor-6.glb` follow the map's PM2.5 bins (µg/m³): < 25, 25–35, 35–50, 50–75, 75–100,
-100–150, ≥ 150. The lamp on top blinks in the level's colour, in the map's PM2.5 colour scale (green to dark red), and blinks faster the
-worse the air is (every 2 s at level 0, every 0.22 s at level 6). At level 0 gulls circle the sensor; from
-level 1 up it stands in smoke that rises thicker, higher and darker. The sensor stands right on its data point.
+`aqi-0.glb` … `aqi-5.glb` follow the US AQI categories for PM2.5 (µg/m³): Good 0–9.0, Moderate 9.1–35.4,
+Unhealthy for sensitive groups 35.5–55.4, Unhealthy 55.5–125.4, Very unhealthy 125.5–225.4, Hazardous ≥ 225.5.
 
-URL: `https://cdn.jsdelivr.net/gh/dmitriy-kostianetskiy/smoke-models@v11/sensor-4.glb`, `sizeScale` 30.
+The station is a white cabinet with two PM inlets on the roof and a weather mast (wind vane, spinning
+anemometer). The lamp on top of the mast blinks in the category's EPA colour (green, yellow, orange, red,
+purple, maroon), faster the worse the air is: every 2 s for Good, every 0.2 s for Hazardous. In Good air gulls
+circle the station; in the other categories it stands in smoke that rises thicker, higher and darker.
+The station stands right on its data point.
+
+URL: `https://cdn.jsdelivr.net/gh/dmitriy-kostianetskiy/smoke-models@v12/aqi-3.glb`, `sizeScale` 30.
 
 Rebuild: `python3 make_sensor.py .` (it reuses parts of `make_birds.py` and `make_house_smoke.py`, so run it
 from this directory). Studio's renderer ignores `emissiveFactor` without a texture, so the lit lamp's base
-colour goes past 1 to stay bright.
+colour goes a little past 1 to stay bright.
 
 ## Smoke: a house with a smoking chimney, six levels
 
