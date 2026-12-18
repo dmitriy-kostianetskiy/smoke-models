@@ -6,7 +6,7 @@ above the point, flapping and banking into the turn. One loop takes `period_real
 import json, math, struct, sys
 
 SPEED = 5  # Studio plays model animations at 5x (DEFAULT_ANIMATIONS)
-BODY, WING, TIP, BEAK = range(4)  # materials
+BODY, WING, TIP, BEAK, BARK, LEAVES, LEAVES_LIGHT = range(7)  # materials
 
 
 def material(name, rgb):
@@ -26,6 +26,20 @@ def qmul(a, b):
 def qaxis(axis, angle):
     s = math.sin(angle / 2)
     return (axis[0] * s, axis[1] * s, axis[2] * s, math.cos(angle / 2))
+
+
+def two_sided(pts, tris):
+    """Flat geometry seen from both sides. Studio draws only the front of a face (it ignores the
+    material's doubleSided), so each face is stored twice: once facing up, once facing down."""
+    up_tris = []
+    for a, b, c in tris:
+        u = [pts[b][i] - pts[a][i] for i in range(3)]
+        v = [pts[c][i] - pts[a][i] for i in range(3)]
+        nz = u[0] * v[1] - u[1] * v[0]
+        up_tris.append((a, b, c) if nz > 0 else (a, c, b))
+    n = len(pts)
+    return (list(pts) + list(pts), [(0, 0, 1)] * n + [(0, 0, -1)] * n,
+            up_tris + [(a + n, c + n, b + n) for a, b, c in up_tris])
 
 
 def icosphere(sub):
@@ -83,7 +97,7 @@ class Gltf:
         return {'attributes': {'POSITION': pos, 'NORMAL': nrm}, 'indices': idx, 'material': material}
 
 
-def build(birds, period_real=10.0, flaps=18, steps=96):
+def build(birds, tree=False, period_real=10.0, flaps=18, steps=96):
     period = period_real * SPEED
     g = Gltf()
 
@@ -98,12 +112,8 @@ def build(birds, period_real=10.0, flaps=18, steps=96):
         elbow_lead, elbow_trail = (0.12, 0.55 * side, 0.03), (-0.20, 0.55 * side, 0.03)
         tip_lead, tip_trail = (0.0, 0.85 * side, 0.01), (-0.20, 0.85 * side, 0.01)
         tip = (-0.18, 1.15 * side, -0.02)
-        up = (0, 0, 1)
-
         def strip(pts, tris):
-            if side < 0:
-                tris = [(a, c, b) for a, b, c in tris]
-            return pts, [up] * len(pts), tris
+            return two_sided(pts, tris)
 
         inner = strip([root_lead, root_trail, elbow_lead, elbow_trail, tip_lead, tip_trail],
                       [(0, 1, 2), (1, 3, 2), (2, 3, 4), (3, 5, 4)])
@@ -115,10 +125,11 @@ def build(birds, period_real=10.0, flaps=18, steps=96):
             [(-1, 0, 0.3), (-1, 0, 0.3), (-1, 0, -1), (1, 0, 0)],
             [(0, 3, 1), (1, 3, 2), (2, 3, 0), (0, 1, 2)])
     meshes = [{'primitives': [g.primitive(body_v, body_n, sf, BODY), g.primitive(*beak, BEAK)]}]
+    g.meshes = meshes
     for side in (1, -1):
         meshes.append({'primitives': wing(side)})
     tail = [(-0.45, 0.0, 0.0), (-0.85, 0.22, 0.0), (-0.85, -0.22, 0.0)]
-    meshes.append({'primitives': [g.primitive(tail, [(0, 0, 1)] * 3, [(0, 1, 2)], BODY)]})
+    meshes.append({'primitives': [g.primitive(*two_sided(tail, [(0, 1, 2)]), BODY)]})
 
     times = [period * k / steps for k in range(steps + 1)]
     t_body = g.add(times, 'f', len(times), 5126, 'SCALAR', None, ([0.0], [period]))
@@ -155,7 +166,7 @@ def build(birds, period_real=10.0, flaps=18, steps=96):
             a = direction * 2 * math.pi * u + phase
             # slightly oval path that rises and dips a little
             x, y = r * math.cos(a), r * 0.8 * math.sin(a)
-            z = h + 0.6 * math.sin(2 * a + phase)
+            z = h + 0.3 * math.sin(2 * a + phase)
             vx, vy = -r * math.sin(a) * direction, r * 0.8 * math.cos(a) * direction
             yaw = math.atan2(vy, vx)
             bank = -0.35 * direction  # lean into the turn
@@ -185,8 +196,10 @@ def build(birds, period_real=10.0, flaps=18, steps=96):
         channel(wl, 'rotation', t_wing, wl_rot, 'VEC4')
         channel(wr, 'rotation', t_wing, wr_rot, 'VEC4')
 
+    if tree:
+        bird_nodes.append(add_tree(g, nodes, channel, t_body, times, period))
     root = len(nodes)
-    nodes.append({'name': 'birds', 'children': bird_nodes})
+    nodes.append({'name': 'clean-air' if tree else 'birds', 'children': bird_nodes})
     doc = {
         'asset': {'version': '2.0', 'generator': 'make_birds.py'},
         'scene': 0, 'scenes': [{'nodes': [root]}], 'nodes': nodes, 'meshes': meshes,
@@ -195,6 +208,9 @@ def build(birds, period_real=10.0, flaps=18, steps=96):
             material('wing', [0.62, 0.66, 0.72]),
             material('tip', [0.06, 0.06, 0.07]),
             material('beak', [0.98, 0.74, 0.12]),
+            material('bark', [0.42, 0.27, 0.15]),
+            material('leaves', [0.22, 0.56, 0.24]),
+            material('leaves-light', [0.36, 0.68, 0.30]),
         ],
         'animations': [{'name': 'fly', 'channels': channels, 'samplers': samplers}],
         'buffers': [{'byteLength': len(g.buf)}], 'bufferViews': g.views, 'accessors': g.accs,
@@ -209,14 +225,71 @@ def build(birds, period_real=10.0, flaps=18, steps=96):
     return out
 
 
+def cylinder(n, r0, r1, z0, z1):
+    verts, norms, tris = [], [], []
+    for k in range(n):
+        a = 2 * math.pi * k / n
+        c, si = math.cos(a), math.sin(a)
+        verts += [(r0 * c, r0 * si, z0), (r1 * c, r1 * si, z1)]
+        norms += [(c, si, 0.2), (c, si, 0.2)]
+    for k in range(n):
+        a0, a1, b0, b1 = 2 * k, 2 * k + 1, 2 * ((k + 1) % n), 2 * ((k + 1) % n) + 1
+        tris += [(a0, b0, a1), (a1, b0, b1)]
+    return verts, norms, tris
+
+
+def add_tree(g, nodes, channel, t_body, times, period):
+    """A round, leafy tree at the point; the crown sways a little in the wind."""
+    trunk = cylinder(10, 0.16, 0.09, 0.0, 1.6)
+    branch = cylinder(8, 0.07, 0.03, 0.0, 0.7)
+    sv, sf = icosphere(2)
+
+    def blob(cx, cy, cz, r, squash=0.85):
+        return ([(cx + x * r, cy + y * r, cz + z * r * squash) for x, y, z in sv],
+                [tuple(c / math.sqrt(x * x + y * y + (z / squash) ** 2) for c in (x, y, z / squash))
+                 for x, y, z in sv], sf)
+
+    def merge(parts):
+        v, nrm, t = [], [], []
+        for pv, pn, pt in parts:
+            off = len(v)
+            v += pv
+            nrm += pn
+            t += [(a + off, b + off, c + off) for a, b, c in pt]
+        return v, nrm, t
+
+    dark = merge([blob(0.0, 0.0, 0.55, 0.75), blob(-0.45, 0.25, 0.25, 0.55), blob(0.45, -0.2, 0.3, 0.55),
+                  blob(0.1, 0.5, 0.2, 0.5)])
+    light = merge([blob(0.2, 0.1, 0.95, 0.5), blob(-0.3, -0.35, 0.65, 0.48), blob(0.5, 0.35, 0.6, 0.42)])
+    mesh_base = len(g.meshes)
+    g.meshes.append({'primitives': [g.primitive(*trunk, BARK)]})
+    g.meshes.append({'primitives': [g.primitive(*merge([branch]), BARK), g.primitive(*dark, LEAVES),
+                                       g.primitive(*light, LEAVES_LIGHT)]})
+    trunk_node = len(nodes)
+    nodes.append({'mesh': mesh_base})
+    crown = len(nodes)
+    nodes.append({'mesh': mesh_base + 1, 'translation': [0, 0, 1.45]})
+    rot = []
+    for t in times:
+        w = 2 * math.pi * t / period
+        sway = 0.06 * math.sin(4 * w) + 0.03 * math.sin(7 * w + 1)
+        rot.append(qmul(qaxis((1, 0, 0), sway), qaxis((0, 1, 0), 0.5 * sway)))
+    nodes[crown]['rotation'] = list(rot[0])
+    channel(crown, 'rotation', t_body, rot, 'VEC4')
+    tree = len(nodes)
+    nodes.append({'name': 'tree', 'children': [trunk_node, crown], 'scale': [1.3, 1.3, 1.3]})
+    return tree
+
+
 BIRDS = [
-    dict(radius=2.6, height=4.5, phase=0.0, dir=1, size=1.6, flap_phase=0.0),
-    dict(radius=3.6, height=5.8, phase=2.3, dir=1, size=1.4, flap_phase=0.4),
-    dict(radius=2.0, height=7.0, phase=4.4, dir=-1, size=1.2, flap_phase=0.7),
+    dict(radius=2.2, height=3.4, phase=0.0, dir=1, size=1.6, flap_phase=0.0),
+    dict(radius=2.8, height=4.0, phase=2.3, dir=1, size=1.4, flap_phase=0.4),
+    dict(radius=1.9, height=4.6, phase=4.4, dir=-1, size=1.2, flap_phase=0.7),
 ]
 
 if __name__ == '__main__':
-    data = build(BIRDS)
-    with open(f'{sys.argv[1]}/birds.glb', 'wb') as f:
-        f.write(data)
-    print('birds', len(data), 'bytes')
+    for name, tree in (('birds', False), ('clean-air', True)):
+        data = build(BIRDS, tree=tree)
+        with open(f'{sys.argv[1]}/{name}.glb', 'wb') as f:
+            f.write(data)
+        print(name, len(data), 'bytes')

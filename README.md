@@ -2,6 +2,13 @@
 
 Animated smoke-plume models (GLB) for the Foursquare Studio **3D** layer.
 
+## Clean air: tree and birds (v6)
+
+`clean-air.glb`: a leafy tree at the point, its crown swaying, with three gulls circling low over it.
+`birds.glb` is the gulls alone. Both from `python3 make_birds.py .`. In v6 the wings are stored with a face
+on each side, because Studio draws only the front of a face. URL:
+`https://cdn.jsdelivr.net/gh/dmitriy-kostianetskiy/smoke-models@v6/clean-air.glb`, `sizeScale` 90.
+
 ## Clean air: birds (v4, v5)
 
 `birds.glb` (v5, coloured like gulls: white body, grey wings with black tips, yellow beak): three birds circling over the point, flapping and banking into the turn, for hours with
