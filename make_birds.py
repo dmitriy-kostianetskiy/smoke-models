@@ -1,4 +1,4 @@
-"""Animated "clean air" GLB for the Studio 3D layer (custom model, Z-up): a few white birds circling
+"""Animated "clean air" GLB for the Studio 3D layer (custom model, Z-up): a few gulls (white body, grey wings with black tips, yellow beak) circling
 above the point, flapping and banking into the turn. One loop takes `period_real` seconds.
 
     python3 make_birds.py <outdir>
@@ -6,6 +6,12 @@ above the point, flapping and banking into the turn. One loop takes `period_real
 import json, math, struct, sys
 
 SPEED = 5  # Studio plays model animations at 5x (DEFAULT_ANIMATIONS)
+BODY, WING, TIP, BEAK = range(4)  # materials
+
+
+def material(name, rgb):
+    return {'name': name, 'doubleSided': True,
+            'pbrMetallicRoughness': {'baseColorFactor': rgb + [1.0], 'metallicFactor': 0.0, 'roughnessFactor': 0.9}}
 
 
 def qmul(a, b):
@@ -68,14 +74,13 @@ class Gltf:
         self.accs.append(acc)
         return len(self.accs) - 1
 
-    def mesh(self, verts, normals, tris, material):
+    def primitive(self, verts, normals, tris, material):
         lo = [min(p[i] for p in verts) for i in range(3)]
         hi = [max(p[i] for p in verts) for i in range(3)]
         pos = self.add([c for p in verts for c in p], 'f', len(verts), 5126, 'VEC3', 34962, (lo, hi))
         nrm = self.add([c for p in normals for c in p], 'f', len(normals), 5126, 'VEC3', 34962)
         idx = self.add([i for t in tris for i in t], 'H', len(tris) * 3, 5123, 'SCALAR', 34963)
-        return {'primitives': [{'attributes': {'POSITION': pos, 'NORMAL': nrm}, 'indices': idx,
-                                'material': material}]}
+        return {'attributes': {'POSITION': pos, 'NORMAL': nrm}, 'indices': idx, 'material': material}
 
 
 def build(birds, period_real=10.0, flaps=18, steps=96):
@@ -87,19 +92,33 @@ def build(birds, period_real=10.0, flaps=18, steps=96):
     body_v = [(x * 0.55, y * 0.16, z * 0.15) for x, y, z in sv]
     body_n = [(x / 0.55, y / 0.16, z / 0.15) for x, y, z in sv]
     body_n = [tuple(c / math.sqrt(sum(k * k for k in n)) for c in n) for n in body_n]
-    # Wings: swept, tapering; built as two strips (inner and outer) so the outer part can droop.
+    # Wings: swept, tapering; grey inner part (root to elbow) and black tip, like a gull.
     def wing(side):
-        pts = [(0.22, 0.0, 0.0), (-0.22, 0.0, 0.0),        # root: leading, trailing
-               (0.12, 0.55 * side, 0.03), (-0.20, 0.55 * side, 0.03),  # elbow
-               (-0.18, 1.15 * side, -0.02)]                 # tip
-        tris = [(0, 1, 2), (1, 3, 2), (2, 3, 4)] if side > 0 else [(0, 2, 1), (1, 2, 3), (2, 4, 3)]
-        return pts, [(0, 0, 1)] * len(pts), tris
+        root_lead, root_trail = (0.22, 0.0, 0.0), (-0.22, 0.0, 0.0)
+        elbow_lead, elbow_trail = (0.12, 0.55 * side, 0.03), (-0.20, 0.55 * side, 0.03)
+        tip_lead, tip_trail = (0.0, 0.85 * side, 0.01), (-0.20, 0.85 * side, 0.01)
+        tip = (-0.18, 1.15 * side, -0.02)
+        up = (0, 0, 1)
 
-    meshes = [g.mesh(body_v, body_n, sf, 0)]
+        def strip(pts, tris):
+            if side < 0:
+                tris = [(a, c, b) for a, b, c in tris]
+            return pts, [up] * len(pts), tris
+
+        inner = strip([root_lead, root_trail, elbow_lead, elbow_trail, tip_lead, tip_trail],
+                      [(0, 1, 2), (1, 3, 2), (2, 3, 4), (3, 5, 4)])
+        outer = strip([tip_lead, tip_trail, tip], [(0, 1, 2)])
+        return [g.primitive(*inner, WING), g.primitive(*outer, TIP)]
+
+    # Beak: a small yellow wedge in front of the head.
+    beak = ([(0.52, 0.05, 0.02), (0.52, -0.05, 0.02), (0.52, 0.0, -0.05), (0.72, 0.0, 0.0)],
+            [(-1, 0, 0.3), (-1, 0, 0.3), (-1, 0, -1), (1, 0, 0)],
+            [(0, 3, 1), (1, 3, 2), (2, 3, 0), (0, 1, 2)])
+    meshes = [{'primitives': [g.primitive(body_v, body_n, sf, BODY), g.primitive(*beak, BEAK)]}]
     for side in (1, -1):
-        meshes.append(g.mesh(*wing(side), 1))
+        meshes.append({'primitives': wing(side)})
     tail = [(-0.45, 0.0, 0.0), (-0.85, 0.22, 0.0), (-0.85, -0.22, 0.0)]
-    meshes.append(g.mesh(tail, [(0, 0, 1)] * 3, [(0, 1, 2)], 1))
+    meshes.append({'primitives': [g.primitive(tail, [(0, 0, 1)] * 3, [(0, 1, 2)], BODY)]})
 
     times = [period * k / steps for k in range(steps + 1)]
     t_body = g.add(times, 'f', len(times), 5126, 'SCALAR', None, ([0.0], [period]))
@@ -172,11 +191,10 @@ def build(birds, period_real=10.0, flaps=18, steps=96):
         'asset': {'version': '2.0', 'generator': 'make_birds.py'},
         'scene': 0, 'scenes': [{'nodes': [root]}], 'nodes': nodes, 'meshes': meshes,
         'materials': [
-            {'name': 'body', 'pbrMetallicRoughness': {'baseColorFactor': [0.97, 0.97, 0.97, 1.0],
-                                                      'metallicFactor': 0.0, 'roughnessFactor': 0.9}},
-            {'name': 'wing', 'doubleSided': True,
-             'pbrMetallicRoughness': {'baseColorFactor': [0.93, 0.94, 0.96, 1.0],
-                                      'metallicFactor': 0.0, 'roughnessFactor': 0.9}},
+            material('body', [0.97, 0.97, 0.97]),
+            material('wing', [0.62, 0.66, 0.72]),
+            material('tip', [0.06, 0.06, 0.07]),
+            material('beak', [0.98, 0.74, 0.12]),
         ],
         'animations': [{'name': 'fly', 'channels': channels, 'samplers': samplers}],
         'buffers': [{'byteLength': len(g.buf)}], 'bufferViews': g.views, 'accessors': g.accs,
