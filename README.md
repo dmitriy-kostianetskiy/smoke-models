@@ -7,11 +7,11 @@ house with a smoking chimney and the tree with gulls.
 ## Sensor: a blinking lamp, smoke or gulls, seven levels
 
 `sensor-0.glb` … `sensor-6.glb` follow the map's PM2.5 bins (µg/m³): < 25, 25–35, 35–50, 50–75, 75–100,
-100–150, ≥ 150. The lamp on top blinks in the level's colour, from green to bright red, and blinks faster the
+100–150, ≥ 150. The lamp on top blinks in the level's colour, in the map's PM2.5 colour scale (green to dark red), and blinks faster the
 worse the air is (every 2 s at level 0, every 0.22 s at level 6). At level 0 gulls circle the sensor; from
 level 1 up it stands in smoke that rises thicker, higher and darker. The sensor stands right on its data point.
 
-URL: `https://cdn.jsdelivr.net/gh/dmitriy-kostianetskiy/smoke-models@v10/sensor-4.glb`, `sizeScale` 30.
+URL: `https://cdn.jsdelivr.net/gh/dmitriy-kostianetskiy/smoke-models@v11/sensor-4.glb`, `sizeScale` 30.
 
 Rebuild: `python3 make_sensor.py .` (it reuses parts of `make_birds.py` and `make_house_smoke.py`, so run it
 from this directory). Studio's renderer ignores `emissiveFactor` without a texture, so the lit lamp's base

@@ -99,7 +99,7 @@ def sensor(m, lamp_rgb, blink_real):
     lens_off = m.material('lamp-off', [c * 0.35 for c in lamp_rgb])
     # Studio's renderer ignores emissiveFactor without a texture, so the lit lamp's base colour goes past 1
     # to stay bright in shade.
-    lens_on = m.material('lamp-on', [min(c * 2.0, 2.4) for c in lamp_rgb], emissive=lamp_rgb)
+    lens_on = m.material('lamp-on', [min(c * 1.25, 1.6) for c in lamp_rgb], emissive=lamp_rgb)
 
     parts = []
     # base plate and pole
@@ -249,15 +249,15 @@ def build(name, lamp, blink, smoke_spec=None):
 
 
 # Levels follow the map's PM2.5 bins (µg/m³): < 25, 25-35, 35-50, 50-75, 75-100, 100-150, >= 150.
-# Lamp colours run from green to bright red; the blink period (seconds) shortens as the air gets worse.
+# Lamp colours are the map's PM2.5 colour scale, green to dark red; the blink period (seconds) shortens as the air gets worse.
 SPECS = {
-    'sensor-0': dict(lamp='#22e05a', blink=2.0),
-    'sensor-1': dict(lamp='#a6e83a', blink=1.5, smoke_spec=dict(puffs=6, rgb=[0.90, 0.90, 0.90], height=6, r0=0.6, r1=1.5, spread=1.0, period_real=5.0, seed=21)),
-    'sensor-2': dict(lamp='#ffe23a', blink=1.1, smoke_spec=dict(puffs=8, rgb=[0.78, 0.78, 0.79], height=8, r0=0.7, r1=1.9, spread=1.4, period_real=4.6, seed=22)),
-    'sensor-3': dict(lamp='#ffa126', blink=0.8, smoke_spec=dict(puffs=10, rgb=[0.66, 0.66, 0.66], height=10, r0=0.8, r1=2.3, spread=1.8, period_real=4.2, seed=23)),
-    'sensor-4': dict(lamp='#ff6a1f', blink=0.55, smoke_spec=dict(puffs=13, rgb=[0.54, 0.53, 0.53], height=12, r0=0.9, r1=2.7, spread=2.2, period_real=3.9, seed=24)),
-    'sensor-5': dict(lamp='#ff3018', blink=0.35, smoke_spec=dict(puffs=16, rgb=[0.42, 0.41, 0.41], height=14, r0=1.0, r1=3.1, spread=2.6, period_real=3.6, seed=25)),
-    'sensor-6': dict(lamp='#ff0000', blink=0.22, smoke_spec=dict(puffs=20, rgb=[0.30, 0.29, 0.29], height=16, r0=1.1, r1=3.5, spread=3.0, period_real=3.3, seed=26)),
+    'sensor-0': dict(lamp='#1a9850', blink=2.0),
+    'sensor-1': dict(lamp='#a6d96a', blink=1.5, smoke_spec=dict(puffs=6, rgb=[0.90, 0.90, 0.90], height=6, r0=0.6, r1=1.5, spread=1.0, period_real=5.0, seed=21)),
+    'sensor-2': dict(lamp='#fee08b', blink=1.1, smoke_spec=dict(puffs=8, rgb=[0.78, 0.78, 0.79], height=8, r0=0.7, r1=1.9, spread=1.4, period_real=4.6, seed=22)),
+    'sensor-3': dict(lamp='#fdae61', blink=0.8, smoke_spec=dict(puffs=10, rgb=[0.66, 0.66, 0.66], height=10, r0=0.8, r1=2.3, spread=1.8, period_real=4.2, seed=23)),
+    'sensor-4': dict(lamp='#f46d43', blink=0.55, smoke_spec=dict(puffs=13, rgb=[0.54, 0.53, 0.53], height=12, r0=0.9, r1=2.7, spread=2.2, period_real=3.9, seed=24)),
+    'sensor-5': dict(lamp='#d73027', blink=0.35, smoke_spec=dict(puffs=16, rgb=[0.42, 0.41, 0.41], height=14, r0=1.0, r1=3.1, spread=2.6, period_real=3.6, seed=25)),
+    'sensor-6': dict(lamp='#7f0000', blink=0.22, smoke_spec=dict(puffs=20, rgb=[0.30, 0.29, 0.29], height=16, r0=1.1, r1=3.5, spread=3.0, period_real=3.3, seed=26)),
 }
 
 if __name__ == '__main__':
