@@ -1,7 +1,22 @@
 # smoke-models
 
 Animated models (GLB) for the Foursquare Studio **3D** layer, used on the Belgrade PM2.5 map:
-a house with a smoking chimney for each level of polluted air and a tree with gulls for clean air.
+an air-quality sensor with a blinking lamp for every PM2.5 level (the map uses these), plus the older
+house with a smoking chimney and the tree with gulls.
+
+## Sensor: a blinking lamp, smoke or gulls, seven levels
+
+`sensor-0.glb` … `sensor-6.glb` follow the map's PM2.5 bins (µg/m³): < 25, 25–35, 35–50, 50–75, 75–100,
+100–150, ≥ 150. The lamp on top blinks in the level's colour, from green to bright red, and blinks faster the
+worse the air is (every 2 s at level 0, every 0.22 s at level 6). At level 0 gulls circle the sensor; from
+level 1 up it stands in smoke that rises thicker, higher and darker. The sensor stands just north of its data
+point, so the point stays visible in front of it.
+
+URL: `https://cdn.jsdelivr.net/gh/dmitriy-kostianetskiy/smoke-models@v9/sensor-4.glb`, `sizeScale` 30.
+
+Rebuild: `python3 make_sensor.py .` (it reuses parts of `make_birds.py` and `make_house_smoke.py`, so run it
+from this directory). Studio's renderer ignores `emissiveFactor` without a texture, so the lit lamp's base
+colour goes past 1 to stay bright.
 
 ## Smoke: a house with a smoking chimney, six levels
 
