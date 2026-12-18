@@ -12,6 +12,8 @@ W, D, H = 7.0, 5.0, 4.0          # walls: width (x), depth (y), height
 ROOF_UP, EAVE = 2.8, 0.5         # roof ridge above the walls, overhang
 CX, CY, CW = 1.8, 0.9, 1.0       # chimney centre and width
 CTOP = H + ROOF_UP + 1.4         # chimney top
+# the house stands behind its data point (+y is north), so the point stays visible in front of it
+OFFSET_Y = 5.0
 
 WALL = [0.93, 0.87, 0.76]
 ROOF = [0.62, 0.20, 0.14]
@@ -166,7 +168,7 @@ def build(name, puffs, color, height, r0, r1, drift, period_real, seed):
             r = (r0 + (r1 - r0) * l) * env
             # starts in the chimney mouth, then spreads and bends with the wind
             x = CX + ox + drift * l ** 1.5 + 0.8 * l * math.sin(wob + 6 * l)
-            y = CY + oy + 0.8 * l * math.cos(wob + 5 * l)
+            y = OFFSET_Y + CY + oy + 0.8 * l * math.cos(wob + 5 * l)
             z = CTOP + height * l + r0 * 0.3
             tr += [x, y, z]
             sc += [r, r, r]
@@ -178,7 +180,7 @@ def build(name, puffs, color, height, r0, r1, drift, period_real, seed):
                      {'sampler': len(samplers) - 1, 'target': {'node': i, 'path': 'scale'}}]
         nodes.append({'name': f'puff{i}', 'mesh': 0, 'translation': tr[:3], 'scale': sc[:3]})
     for m in house_meshes:
-        nodes.append({'name': f'house{m}', 'mesh': m})
+        nodes.append({'name': f'house{m}', 'mesh': m, 'translation': [0, OFFSET_Y, 0]})
     nodes.append({'name': name, 'children': list(range(len(nodes)))})
 
     gltf = {

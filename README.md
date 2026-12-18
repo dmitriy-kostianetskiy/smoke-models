@@ -5,7 +5,7 @@ a house with a smoking chimney for each level of polluted air and a tree with gu
 
 ## Smoke: a house with a smoking chimney, six levels
 
-A small house with a red roof whose chimney smokes. The house is the same at every level; the smoke
+A small house with a red roof whose chimney smokes. It stands just north of its data point, so the point stays visible in front of it. The house is the same at every level; the smoke
 grows taller, wider and darker with hourly PM2.5:
 
 | file | PM2.5 µg/m³ |
@@ -17,7 +17,7 @@ grows taller, wider and darker with hourly PM2.5:
 | `house-smoke-5.glb` | 100–150 |
 | `house-smoke-6.glb` | ≥ 150 |
 
-URL: `https://cdn.jsdelivr.net/gh/dmitriy-kostianetskiy/smoke-models@v7/house-smoke-4.glb`, `sizeScale` 30.
+URL: `https://cdn.jsdelivr.net/gh/dmitriy-kostianetskiy/smoke-models@v8/house-smoke-4.glb`, `sizeScale` 30.
 Rebuild with `python3 make_house_smoke.py .` (levels in `specs` at the bottom; the plume comes from
 `make_smoke.py`). deck.gl draws only indexed meshes, so the house faces carry indices too.
 
