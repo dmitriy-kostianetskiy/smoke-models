@@ -2,6 +2,23 @@
 
 Animated smoke-plume models (GLB) for the Foursquare Studio **3D** layer.
 
+## Six plume levels (v3)
+
+One plume rising from a single point, so the data point under it stays visible. Six levels for hourly
+PM2.5, from a thin light wisp to a tall dark column:
+
+| file | PM2.5 µg/m³ |
+|---|---|
+| `smoke-1.glb` | 25–35 |
+| `smoke-2.glb` | 35–50 |
+| `smoke-3.glb` | 50–75 |
+| `smoke-4.glb` | 75–100 |
+| `smoke-5.glb` | 100–150 |
+| `smoke-6.glb` | ≥ 150 |
+
+URL: `https://cdn.jsdelivr.net/gh/dmitriy-kostianetskiy/smoke-models@v3/smoke-4.glb`, `sizeScale` 30.
+Rebuild with `python3 make_smoke.py . smoke-1 smoke-2 smoke-3 smoke-4 smoke-5 smoke-6`.
+
 ## Town smog (v2)
 
 A neighbourhood of stove chimneys: many small plumes spread over an area, bent by the wind, feeding a
