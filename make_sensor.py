@@ -12,8 +12,8 @@ from make_birds import Gltf, icosphere, qaxis, qmul, two_sided, cylinder
 from make_house_smoke import box
 
 SPEED = 5  # Studio plays model animations at 5x
-# the sensor stands behind its data point (+y is north), so the point stays visible in front of it
-OFFSET_Y = 4.0
+# the sensor stands right on its data point
+OFFSET_Y = 0.0
 
 POLE_TOP = 9.0
 HW, HD, HH = 1.6, 1.3, 3.2            # housing half-width, half-depth, height
