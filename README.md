@@ -2,6 +2,25 @@
 
 Animated smoke-plume models (GLB) for the Foursquare Studio **3D** layer.
 
+## Town smog (v2)
+
+A neighbourhood of stove chimneys: many small plumes spread over an area, bent by the wind, feeding a
+low, billowing haze over the roofs. Six levels for hourly PM2.5:
+
+| file | PM2.5 µg/m³ | chimneys | look |
+|---|---|---|---|
+| `smog-1.glb` | 25–35 | 5 | thin light haze |
+| `smog-2.glb` | 35–50 | 8 | |
+| `smog-3.glb` | 50–75 | 12 | |
+| `smog-4.glb` | 75–100 | 16 | |
+| `smog-5.glb` | 100–150 | 20 | |
+| `smog-6.glb` | ≥ 150 | 26 | wide, thick, dark |
+
+URL: `https://cdn.jsdelivr.net/gh/dmitriy-kostianetskiy/smoke-models@v2/smog-4.glb`, `sizeScale` 30 for a
+city view. Rebuild with `python3 make_town_smoke.py .` (levels in `LEVELS` at the bottom).
+
+## Single plumes (v1)
+
 | file | puffs | look |
 |---|---|---|
 | `smoke-light.glb` | 6 | light grey, short plume |
