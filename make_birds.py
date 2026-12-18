@@ -288,8 +288,7 @@ BIRDS = [
 ]
 
 if __name__ == '__main__':
-    for name, tree in (('birds', False), ('clean-air', True)):
-        data = build(BIRDS, tree=tree)
-        with open(f'{sys.argv[1]}/{name}.glb', 'wb') as f:
-            f.write(data)
-        print(name, len(data), 'bytes')
+    data = build(BIRDS, tree=True)
+    with open(f'{sys.argv[1]}/clean-air.glb', 'wb') as f:
+        f.write(data)
+    print('clean-air', len(data), 'bytes')

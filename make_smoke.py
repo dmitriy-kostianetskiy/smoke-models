@@ -84,11 +84,7 @@ def build(name, puffs, color, height, r0, r1, drift, period_real, seed):
 if __name__ == '__main__':
     outdir = sys.argv[1]
     specs = {
-        # v1: three levels
-        'smoke-light':  dict(puffs=6,  color=[0.85, 0.85, 0.85], height=18, r0=1.2, r1=3.5, drift=3,  period_real=4.0, seed=1),
-        'smoke-medium': dict(puffs=10, color=[0.60, 0.60, 0.62], height=28, r0=1.6, r1=5.5, drift=5,  period_real=3.5, seed=2),
-        'smoke-heavy':  dict(puffs=16, color=[0.28, 0.27, 0.27], height=40, r0=2.2, r1=8.0, drift=8,  period_real=3.0, seed=3),
-        # v3: six levels for hourly PM2.5 (µg/m³): 25-35, 35-50, 50-75, 75-100, 100-150, >= 150
+        # six levels for hourly PM2.5 (µg/m³): 25-35, 35-50, 50-75, 75-100, 100-150, >= 150
         'smoke-1': dict(puffs=6,  color=[0.88, 0.88, 0.88], height=16, r0=1.0, r1=3.0, drift=3.0, period_real=4.2, seed=11),
         'smoke-2': dict(puffs=8,  color=[0.76, 0.76, 0.77], height=22, r0=1.2, r1=4.0, drift=4.0, period_real=3.9, seed=12),
         'smoke-3': dict(puffs=10, color=[0.64, 0.64, 0.65], height=28, r0=1.5, r1=5.0, drift=5.0, period_real=3.6, seed=13),
