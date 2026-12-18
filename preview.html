@@ -5,7 +5,7 @@
 <body><div id="l">light · medium · heavy (sizeScale 10, angles 0,0,0 как Custom в Studio)</div>
 <script>
 const {DeckGL, ScenegraphLayer, GridLayer, LineLayer} = deck;
-const pts = [...[1,2,3,4,5,6].map(i=>({n:'smoke-'+i,p:[20.44+i*0.01,44.80]})),{n:'clean-air',p:[20.51,44.80]}];
+const pts = [...[1,2,3,4,5,6].map(i=>({n:'house-smoke-'+i,p:[20.44+i*0.01,44.80]})),{n:'clean-air',p:[20.51,44.80]}];
 new DeckGL({
   initialViewState:{longitude:20.46,latitude:44.797,zoom:14,pitch:60,bearing:0},
   controller:true,
