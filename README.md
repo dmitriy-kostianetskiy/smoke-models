@@ -2,6 +2,12 @@
 
 Animated smoke-plume models (GLB) for the Foursquare Studio **3D** layer.
 
+## Clean air: birds (v4)
+
+`birds.glb`: three white birds circling over the point, flapping and banking into the turn, for hours with
+good air (PM2.5 < 25). URL: `https://cdn.jsdelivr.net/gh/dmitriy-kostianetskiy/smoke-models@v4/birds.glb`,
+`sizeScale` 30. Rebuild with `python3 make_birds.py .`.
+
 ## Six plume levels (v3)
 
 One plume rising from a single point, so the data point under it stays visible. Six levels for hourly
