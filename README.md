@@ -1,0 +1,27 @@
+# smoke-models
+
+Animated smoke-plume models (GLB) for the Foursquare Studio **3D** layer.
+
+| file | puffs | look |
+|---|---|---|
+| `smoke-light.glb` | 6 | light grey, short plume |
+| `smoke-medium.glb` | 10 | grey |
+| `smoke-heavy.glb` | 16 | dark, tall, drifting |
+
+## Use in Studio
+
+1. Add a **3D** layer, set the model to **Custom**.
+2. Paste a URL, e.g. `https://cdn.jsdelivr.net/gh/dmitriy-kostianetskiy/smoke-models@v1/smoke-heavy.glb`
+3. `sizeScale` 10 ≈ a 200–400 m plume; use 30–80 for a city-wide view.
+
+Models are Z-up (Studio's Custom model uses angles 0,0,0). Studio plays model
+animations at 5× speed, so the files run 5× slower than they look on the map.
+
+## Rebuild
+
+```
+python3 make_smoke.py .
+```
+
+Tweak `specs` at the bottom of `make_smoke.py` for colour, height, puff count or speed.
+`preview.html` renders the models with deck.gl the way Studio does (serve the folder over HTTP).

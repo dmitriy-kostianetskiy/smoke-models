@@ -1,0 +1,17 @@
+<!doctype html><html><head><meta charset="utf-8">
+<script src="https://unpkg.com/deck.gl@8.9.36/dist.min.js"></script>
+<script src="https://unpkg.com/@loaders.gl/gltf@3.4.15/dist/dist.min.js"></script>
+<style>html,body{height:100%;width:100%}body{margin:0;background:#1d2430}#l{position:absolute;top:8px;left:8px;color:#fff;font:14px sans-serif;z-index:1}</style></head>
+<body><div id="l">light · medium · heavy (sizeScale 10, angles 0,0,0 как Custom в Studio)</div>
+<script>
+const {DeckGL, ScenegraphLayer, GridLayer, LineLayer} = deck;
+const pts = [{n:'smoke-light',p:[20.45,44.80]},{n:'smoke-medium',p:[20.46,44.80]},{n:'smoke-heavy',p:[20.47,44.80]}];
+new DeckGL({
+  initialViewState:{longitude:20.46,latitude:44.797,zoom:14,pitch:60,bearing:0},
+  controller:true,
+  layers:[
+    new LineLayer({id:'ground',data:[...Array(21).keys()].map(i=>({s:[20.44+i*0.0025,44.79],t:[20.44+i*0.0025,44.81]})),getSourcePosition:d=>d.s,getTargetPosition:d=>d.t,getColor:[80,90,110]}),
+    ...pts.map(d=>new ScenegraphLayer({id:d.n,data:[d],scenegraph:d.n+'.glb',getPosition:x=>x.p,getOrientation:[0,0,0],sizeScale:10,_lighting:'pbr',_animations:{'*':{speed:5}},loaders:[loaders.GLTFLoader]}))
+  ]
+});
+</script></body></html>
